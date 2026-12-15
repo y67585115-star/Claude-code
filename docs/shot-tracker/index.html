@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shots">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#e8590c">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Shot tracker</title>
+<meta name="claude:search" content="A basketball shooting tracker where you log each set of 10 shots by entering how many you made and missed. It shows your shooting percentage today and all time, a bar for every set, and a history grouped by day. Works like a shooting log or makes-and-misses counter on an orange court-coloured layout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#121212,#f2f2f2);--mut:light-dark(#5d5d5d,#a3a8b0);--line:light-dark(#e6e6e6,#262b33);--card:light-dark(#f6f6f6,#171b22);--or:#e8590c;--orD:light-dark(#c24a08,#ff7a2e);--mk:light-dark(#0a7a45,#2ecc7f);--ms:light-dark(#d1201a,#ff5a52)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--or);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:18px;padding-top:max(18px,env(safe-area-inset-top))}
+h1{font-weight:800;font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0}
+header p{margin:0;font-weight:600;opacity:.92}
+main .wrap{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);padding-block:24px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+@media(min-width:900px){main .wrap{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+section{min-width:0}
+h2{font-size:20px;font-weight:800;margin:0 0 12px}
+.entry{background:var(--card);border-radius:18px;padding:20px}
+.ball{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin:4px 0 18px}
+.ball button{aspect-ratio:1;border-radius:50%;border:0;padding:0;cursor:pointer;background:var(--ms);opacity:.85;transition:transform .12s}
+.ball button.on{background:var(--mk);opacity:1}
+.ball button:hover{transform:scale(1.08)}
+.steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.step{background:var(--bg);border-radius:14px;padding:12px;text-align:center}
+.step label{display:block;font-weight:600;color:var(--mut);font-size:14px}
+.step .row{display:flex;align-items:center;justify-content:center;gap:8px}
+.step input{width:3.2ch;font:800 40px/1 Figtree,sans-serif;text-align:center;border:0;background:none;color:inherit;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{-webkit-appearance:none}
+#made{color:var(--mk)}#miss{color:var(--ms)}
+.rb{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;color:var(--ink);font:800 22px/1 Figtree;cursor:pointer}
+.type{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.type button{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid var(--line);background:none;color:var(--ink);font:600 15px Figtree;cursor:pointer}
+.type button.on{border-color:var(--or);background:var(--or);color:#fff}
+.go{margin-top:16px;width:100%;min-height:56px;border:0;border-radius:14px;background:var(--or);color:#fff;font:800 19px Figtree;cursor:pointer}
+.go:disabled{opacity:.45;cursor:default}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0;min-height:1.5em}
+button:focus-visible,input:focus-visible{outline:3px solid var(--orD);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.k{border-top:4px solid var(--line);padding-top:8px}
+.k.hi{border-color:var(--or)}
+.k b{display:block;font-size:clamp(30px,4.5vw,42px);font-weight:800;line-height:1.05}
+.k span{color:var(--mut);font-size:14px}
+.chart{display:flex;align-items:flex-end;gap:4px;height:160px;border-bottom:2px solid var(--line);padding-top:8px;overflow-x:auto}
+.chart div{flex:1 0 14px;max-width:40px;background:var(--or);border-radius:4px 4px 0 0;position:relative;min-height:3px}
+.chart div.best{background:var(--mk)}
+.cap{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin:6px 0 22px}
+.day{margin-bottom:18px}
+.day h3{display:flex;justify-content:space-between;font-size:16px;margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.day h3 em{font-style:normal;color:var(--orD)}
+.set{display:grid;grid-template-columns:3.2em minmax(0,1fr) 3.4em 44px;align-items:center;gap:10px;padding:4px 0}
+.set .bar{height:10px;border-radius:5px;background:var(--ms);overflow:hidden}
+.set .bar i{display:block;height:100%;background:var(--mk)}
+.set small{color:var(--mut);font-size:13px;display:block;line-height:1.2}
+.set .del{width:44px;height:44px;border:0;background:none;color:var(--mut);font-size:22px;cursor:pointer;border-radius:50%}
+.set .del:hover{color:var(--ms)}
+.empty{color:var(--mut);padding:20px 0}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.tools button{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:none;color:var(--ink);font:600 15px Figtree;cursor:pointer}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Shot tracker</h1><p id="hdr">Log every 10 shots</p></div></header>
+<main><div class="wrap">
+<section>
+<div class="entry">
+<h2 id="setTitle">Set 1</h2>
+<div class="ball" id="ball" aria-label="Tap shots made"></div>
+<div class="steps">
+<div class="step"><label for="made">Made</label><div class="row"><button class="rb" data-d="-1" data-f="made" aria-label="One fewer made">−</button><input id="made" type="number" min="0" max="10" inputmode="numeric" value="0"><button class="rb" data-d="1" data-f="made" aria-label="One more made">+</button></div></div>
+<div class="step"><label for="miss">Missed</label><div class="row"><button class="rb" data-d="-1" data-f="miss" aria-label="One fewer missed">−</button><input id="miss" type="number" min="0" max="10" inputmode="numeric" value="10"><button class="rb" data-d="1" data-f="miss" aria-label="One more missed">+</button></div></div>
+</div>
+<div class="type" id="type"></div>
+<button class="go" id="go">Save set of 10</button>
+<p class="note" id="note"></p>
+</div>
+</section>
+<section>
+<div class="kpis" id="kpis"></div>
+<h2>Every set</h2>
+<div class="chart" id="chart"></div>
+<div class="cap"><span>Oldest</span><span>Green = best set</span><span>Latest</span></div>
+<h2>History</h2>
+<div id="hist"></div>
+<div class="tools"><button id="undo">Undo last set</button><button id="copy">Copy as text</button></div>
+</div>
+</section>
+</div></main>
+<script type="application/json" id="data">{"sets":[]}</script>
+<script>
+{
+const TYPES=['Any','Free throw','Mid-range','3-pointer','Layup'];
+const $=id=>document.getElementById(id);
+let state;
+try{state=JSON.parse($('data').textContent)}catch(e){state={sets:[]}}
+if(!Array.isArray(state.sets))state.sets=[];
+let made=0,type=TYPES[0];
+try{const ls=JSON.parse(localStorage.getItem('shots-v1')||'null');if(ls&&Array.isArray(ls.sets))state=ls}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=(m,t)=>t?Math.round(m/t*100)+'%':'–';
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const today=()=>dkey(Date.now());
+const sum=a=>a.reduce((s,x)=>s+x.made,0);
+
+function setMade(n){made=Math.max(0,Math.min(10,n|0));$('made').value=made;$('miss').value=10-made;
+  $('ball').innerHTML=Array.from({length:10},(_,i)=>`<button class="${i<made?'on':''}" data-i="${i}" aria-label="${i+1} made"></button>`).join('')}
+function render(){
+  const s=state.sets,t=today(),td=s.filter(x=>dkey(x.t)===t);
+  const best=s.reduce((b,x)=>Math.max(b,x.made),0);
+  $('setTitle').textContent=`Set ${td.length+1} today`;
+  $('hdr').textContent=`${td.length*10} shots today`;
+  $('kpis').innerHTML=[
+    ['hi',pct(sum(td),td.length*10),`Today · ${sum(td)}/${td.length*10}`],
+    ['',pct(sum(s),s.length*10),`All time · ${sum(s)}/${s.length*10}`],
+    ['',s.length?best+'/10':'–','Best set'],
+    ['',s.length?s[s.length-1].made+'/10':'–','Last set']
+  ].map(([c,b,l])=>`<div class="k ${c}"><b>${b}</b><span>${l}</span></div>`).join('');
+  const last=s.slice(-60);
+  $('chart').innerHTML=last.length?last.map(x=>`<div class="${x.made===best?'best':''}" style="height:${Math.max(2,x.made*10)}%" title="${x.made}/10 ${esc(x.type)}"></div>`).join(''):'<p class="empty">Your sets will show here.</p>';
+  const days={};s.forEach((x,i)=>{(days[dkey(x.t)]??=[]).push([x,i])});
+  const keys=Object.keys(days).sort().reverse();
+  $('hist').innerHTML=keys.length?keys.map(k=>{const a=days[k].map(p=>p[0]);const d=new Date(k+'T00:00');
+    return `<div class="day"><h3><span>${k===t?'Today':d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</span><em>${sum(a)}/${a.length*10} · ${pct(sum(a),a.length*10)}</em></h3>`+
+    days[k].slice().reverse().map(([x,i])=>`<div class="set"><div><b>${x.made}/10</b><small>${new Date(x.t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</small></div><div><div class="bar"><i style="width:${x.made*10}%"></i></div><small>${esc(x.type)} · ${x.made} made, ${x.missed} missed</small></div><b>${x.made*10}%</b><button class="del" data-i="${i}" aria-label="Delete set">×</button></div>`).join('')+'</div>'}).join(''):'<p class="empty">No sets yet. Shoot 10, tap how many went in, and save.</p>';
+  $('undo').disabled=!s.length;
+}
+function persist(msg){
+  try{localStorage.setItem('shots-v1',JSON.stringify(state))}catch(e){}
+  render();$('note').textContent=msg;
+}
+$('ball').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;setMade(made===i+1?i:i+1)};
+document.querySelectorAll('.rb').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;setMade(b.dataset.f==='made'?made+d:made-d)});
+$('made').oninput=e=>setMade(+e.target.value);
+$('miss').oninput=e=>setMade(10-(+e.target.value));
+$('type').innerHTML=TYPES.map(x=>`<button class="${x===type?'on':''}">${x}</button>`).join('');
+$('type').onclick=e=>{const b=e.target.closest('button');if(!b)return;type=b.textContent;[...$('type').children].forEach(c=>c.classList.toggle('on',c===b))};
+$('go').onclick=()=>{state.sets.push({t:Date.now(),made,missed:10-made,type});persist(`Saved ${made}/10. Next set.`);setMade(0)};
+$('undo').onclick=()=>{const x=state.sets.pop();if(x)persist(`Removed ${x.made}/10 set.`)};
+$('hist').onclick=e=>{const b=e.target.closest('.del');if(!b)return;const x=state.sets.splice(+b.dataset.i,1)[0];persist(`Deleted ${x.made}/10 set.`)};
+$('copy').onclick=async()=>{const s=state.sets;const txt=`Shots: ${sum(s)}/${s.length*10} (${pct(sum(s),s.length*10)})\n`+s.map(x=>`${dkey(x.t)} ${x.type}: ${x.made}/10`).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('note').textContent='Copied.'}catch(e){$('note').textContent='Copy was blocked here.'}};
+setMade(0);render();
+}
+</script>
+</body>
+</html>
